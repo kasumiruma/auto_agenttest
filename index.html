@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Agent 自动化工作流 Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <h1>AGI Studio</h1>
+        <p class="subtitle">任务驱动的自动化内容系统</p>
+
+        <nav class="menu" id="menuNav">
+          <button class="menu-item active" data-view="dashboard">
+            <span class="menu-icon">DB</span>工作台总览
+          </button>
+          <button class="menu-item" data-view="topic">
+            <span class="menu-icon">TP</span>选题中心
+          </button>
+          <button class="menu-item" data-view="content">
+            <span class="menu-icon">CT</span>内容生成
+          </button>
+          <button class="menu-item" data-view="review">
+            <span class="menu-icon">RV</span>审核发布
+          </button>
+          <button class="menu-item" data-view="settings">
+            <span class="menu-icon">ST</span>系统设置
+          </button>
+        </nav>
+
+        <section class="agent-list">
+          <h2>Agent 状态</h2>
+          <div class="agent-card">
+            <h3>选题 Agent</h3>
+            <p>输入任务目标后，生成候选选题并等待确认。</p>
+            <span class="tag online">在线</span>
+          </div>
+          <div class="agent-card">
+            <h3>内容 Agent</h3>
+            <p>基于任务和选题生成文案、图片与视频脚本。</p>
+            <span class="tag online">在线</span>
+          </div>
+          <div class="agent-card">
+            <h3>审核 Agent</h3>
+            <p>执行质量和合规检查，决定发布或打回。</p>
+            <span class="tag idle">空闲</span>
+          </div>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section class="view active" data-view-panel="dashboard">
+          <header class="topbar">
+            <div>
+              <h2>任务总览</h2>
+              <p>统一管理任务创建、状态跟踪与节点执行</p>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" id="importBtn">导入示例任务</button>
+              <button class="btn primary" id="openTaskModalBtn">新建任务</button>
+            </div>
+          </header>
+
+          <section class="stats">
+            <article class="stat-card">
+              <p>任务总数</p>
+              <h3 id="statTotal">0</h3>
+            </article>
+            <article class="stat-card">
+              <p>待选题</p>
+              <h3 id="statTodoTopic">0</h3>
+            </article>
+            <article class="stat-card">
+              <p>待生成/生成中</p>
+              <h3 id="statProducing">0</h3>
+            </article>
+            <article class="stat-card">
+              <p>待审核/已发布</p>
+              <h3 id="statDone">0 / 0</h3>
+            </article>
+          </section>
+
+          <section class="panel table-panel">
+            <div class="panel-head">
+              <h3>任务列表</h3>
+              <p>每条任务会贯穿选题、生成、审核三个节点</p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>任务名</th>
+                    <th>目标人群</th>
+                    <th>平台</th>
+                    <th>内容形式</th>
+                    <th>状态</th>
+                    <th>自动执行</th>
+                    <th>截止时间</th>
+                  </tr>
+                </thead>
+                <tbody id="taskTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" data-view-panel="topic">
+          <header class="topbar">
+            <div>
+              <h2>选题中心</h2>
+              <p>先选择任务，再生成选题；可选择是否保存进入选题列表</p>
+            </div>
+          </header>
+
+          <section class="panel form-panel">
+            <h3>生成选题</h3>
+            <div class="form-grid">
+              <label class="full"
+                >选择任务
+                <select id="topicTaskSelect">
+                  <option value="">请先创建任务</option>
+                </select>
+              </label>
+              <label class="full"
+                >补充选题方向
+                <input id="topicDirectionInput" type="text" placeholder="例如：AI提效、转化增长、热点借势" />
+              </label>
+              <label class="checkbox-label full">
+                <input id="autoSaveTopicCheckbox" type="checkbox" />
+                生成后自动保存到选题列表
+              </label>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="generateTopicsBtn">生成 3 个选题</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3>候选选题</h3>
+            <ul class="result-list" id="topicDraftList"></ul>
+          </section>
+
+          <section class="panel form-panel">
+            <h3>选题列表（已保存）</h3>
+            <ul class="result-list" id="topicResultList"></ul>
+          </section>
+        </section>
+
+        <section class="view" data-view-panel="content">
+          <header class="topbar">
+            <div>
+              <h2>内容生成</h2>
+              <p>从已保存选题中生成文案、图片和视频素材</p>
+            </div>
+          </header>
+
+          <section class="panel form-panel">
+            <h3>生成素材</h3>
+            <div class="form-grid">
+              <label class="full"
+                >从选题列表选择
+                <select id="contentTopicSelect">
+                  <option value="">请先在选题中心保存选题</option>
+                </select></label
+              >
+              <label
+                >内容形式
+                <select id="contentTypeInput">
+                  <option value="文案">文案</option>
+                  <option value="图片">图片</option>
+                  <option value="视频">视频</option>
+                  <option value="文案+图片+视频">文案+图片+视频</option>
+                </select></label
+              >
+              <label
+                >语气风格
+                <select id="toneInput">
+                  <option value="专业可信">专业可信</option>
+                  <option value="轻松口语">轻松口语</option>
+                  <option value="强行动感">强行动感</option>
+                </select></label
+              >
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="generateContentBtn">生成内容草稿</button>
+            </div>
+          </section>
+
+          <section class="preview-grid">
+            <article class="panel">
+              <h3>生成文案</h3>
+              <textarea id="generatedCopy" rows="9" placeholder="这里会展示自动生成的文案"></textarea>
+            </article>
+            <article class="panel">
+              <h3>生成图片内容</h3>
+              <div class="media-grid" id="generatedImageList"></div>
+            </article>
+          </section>
+
+          <section class="panel form-panel">
+            <h3>生成视频内容</h3>
+            <ul class="result-list" id="generatedVideoList"></ul>
+          </section>
+
+          <section class="panel form-panel">
+            <h3>生成素材列表</h3>
+            <ul class="result-list" id="generatedAssetList"></ul>
+          </section>
+        </section>
+
+        <section class="view" data-view-panel="review">
+          <header class="topbar">
+            <div>
+              <h2>审核发布</h2>
+              <p>展示待审核内容，支持通过与打回并记录原因。</p>
+            </div>
+          </header>
+
+          <section class="panel">
+            <h3>待审核队列（按任务）</h3>
+            <ul class="review-list" id="reviewQueue"></ul>
+          </section>
+
+          <section class="panel form-panel">
+            <h3>审核备注</h3>
+            <textarea id="reviewComment" rows="4" placeholder="填写打回或通过备注"></textarea>
+            <div class="actions">
+              <button class="btn ghost" id="rejectBtn">打回内容</button>
+              <button class="btn primary" id="approveBtn">通过并发布</button>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" data-view-panel="settings">
+          <header class="topbar">
+            <div>
+              <h2>系统设置</h2>
+              <p>配置默认平台、自动审核阈值与发布策略。</p>
+            </div>
+          </header>
+
+          <section class="panel form-panel">
+            <h3>基础配置</h3>
+            <div class="form-grid">
+              <label
+                >默认发布平台
+                <select id="defaultPlatformSetting">
+                  <option value="抖音">抖音</option>
+                  <option value="视频号">视频号</option>
+                  <option value="小红书">小红书</option>
+                </select></label
+              >
+              <label
+                >自动审核阈值
+                <input id="reviewThresholdSetting" type="number" min="60" max="100" value="85"
+              /></label>
+              <label class="full"
+                >发布时间策略
+                <input id="publishWindowSetting" type="text" value="工作日 18:00-22:00"
+              /></label>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="saveSettingsBtn">保存设置</button>
+            </div>
+            <p class="status-text" id="settingsStatus">尚未保存</p>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal" id="taskModal">
+      <div class="modal-content">
+        <div class="modal-head">
+          <h3>新建任务</h3>
+          <button class="icon-btn" id="closeTaskModalBtn">×</button>
+        </div>
+        <form id="taskForm" class="form-grid">
+          <label class="full">任务名称<input id="taskNameInput" type="text" required /></label>
+          <label>业务目标<input id="taskGoalInput" type="text" required /></label>
+          <label>目标人群<input id="taskAudienceInput" type="text" required /></label>
+          <label>发布平台
+            <select id="taskPlatformInput" required>
+              <option value="抖音">抖音</option>
+              <option value="视频号">视频号</option>
+              <option value="小红书">小红书</option>
+              <option value="B站">B站</option>
+            </select>
+          </label>
+          <label>内容形式
+            <select id="taskContentTypeInput" required>
+              <option value="文案">文案</option>
+              <option value="图片">图片</option>
+              <option value="视频">视频</option>
+              <option value="文案+图片+视频">文案+图片+视频</option>
+            </select>
+          </label>
+          <label>截止时间<input id="taskDeadlineInput" type="date" required /></label>
+          <label>优先级
+            <select id="taskPriorityInput">
+              <option value="高">高</option>
+              <option value="中" selected>中</option>
+              <option value="低">低</option>
+            </select>
+          </label>
+          <label class="full">审核标准<input id="taskReviewRuleInput" type="text" value="合规分 >= 85，口语化风格" /></label>
+          <label class="checkbox-label full">
+            <input id="taskAutoRunInput" type="checkbox" />
+            提交后自动执行（立即进入选题流程）
+          </label>
+          <div class="actions full">
+            <button type="button" class="btn ghost" id="cancelTaskBtn">取消</button>
+            <button type="submit" class="btn primary">提交任务</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
